@@ -219,10 +219,12 @@ real browser. Results 2026-10-01: **14/14 pass**, all interactive checks pass.
 - **B1** — CI and Makefile use `--project-root .` + absolute `--output` +
   non-empty guard + coverage check. Cost: none day-to-day; revisit on bump.
 - **B2** — Latin-only tag vocabulary (CJK tags are dropped upstream); the
-  theme documents the rule.
+  theme documents the rule. _Superseded 2026-12-19: v0.2.0 keeps CJK tags; the
+  shared vocabulary is now a choice, not a workaround._
 - **B3** — `scripts/prune-unused-assets.sh` removes the generator's unused
   default-theme fill every build; delete when upstream makes the fill
-  configurable.
+  configurable. _Narrowed 2026-12-19: v0.2.0 no longer copies most of the fill;
+  the step remains for `search.css`._
 - **B5** — ZH taxonomy labels swapped via CSS (`html[lang="zh-CN"]`), ZH
   footer index links hardcoded (no i18n seam upstream).
 - **B6** — All `--output` values passed absolute; path semantics documented in
@@ -382,8 +384,96 @@ Pending (needs the owner):
   test — unchanged from the acceptance pass, still not done. Homestead is
   **not** fully accepted.
 
+## Generator bump: la-famille v0.1.0-prealpha → v0.2.0 — 2026-12-19
+
+First engine change since the pinned-release acceptance pass. Scope: the pin and
+whatever the new release forces site-side. No content, route or branding
+changes; the only visible deltas are the two adopted below.
+
+### Source revision and binary
+
+- Generator: **`la-famille v0.2.0`**, release source commit
+  `ca75c92be06d18e5ac0b4e7f3dacd3073d942f4a`, release built
+  `2026-10-11T18:25:49Z`. Pinned in `deploy.yml` (`LA_FAMILLE_VERSION`);
+  downloaded as `la-famille_0.2.0_darwin_arm64.tar.gz` and verified against the
+  release `SHA256SUMS` (`grep darwin_arm64 SHA256SUMS | shasum -a 256 -c -`);
+  `--version` prints the pinned tag and commit.
+- Site source: `main` at `08baa51` for the comparison, then this branch.
+- Method: two scratch copies of the site, each pushed through
+  `make publish LA_FAMILLE=<binary>` once with the pre-alpha and once with
+  v0.2.0; every published file compared, cache-bust `?v=` hashes normalised.
+
+### What v0.2.0 changes for this site (observed, not inferred)
+
+| Delta | Handling |
+|---|---|
+| A tag list (`<p class="page-tags">`) is appended inside every article | Adopted. The theme already styled it, including the 标签 label swap |
+| `.Site.SiteLinks` gains `Tags`, `Categories` and `Unresolved Notes`, so the English footer ranges over all three | `Tags` and `Categories` adopted (parity with the hand-written ZH footer); the `Unresolved Notes` link is skipped in `templates/partials/footer.html` |
+| `/unresolved-notes/` is rendered on every build, even with nothing unresolved, and listed in the sitemap | Removed at publish with its sitemap entry (audit check 8c). Under the no-stubs rule it can never carry content |
+| A `Linked from` backlinks panel is injected before `</body>`, i.e. after the footer and scripts; unstyled; English heading on ZH pages | Stripped at publish until the theme places it inside the article (B8) |
+| `site-manifest.json`, `diff.json`, `diff.txt` are written to the output root | Kept. They describe published pages only (B10) |
+| The generator's `search.js` now emits the `search-result-*` class names itself | The class-remap pass in `enhance-artifact.py` was dead code on v0.2.0 and is deleted; the audit's theme-class check still guards the result |
+| `search.json` entries carry `gu` (tag archive URLs); search snippets unchanged | No action |
+| Backlink and graph edges are deduplicated | Improvement; no action |
+| Non-latin tag terms are kept (the pre-alpha warned and dropped them) | B2 is fixed upstream. The site keeps its shared latin vocabulary by choice: the tag archives are single pages shared by both editions |
+| `theme-foundations.css` and `mascot-default.jpeg` are no longer copied; `search.css` still is | B3 is mostly fixed upstream. The prune step stays for `search.css` |
+| The build manifest inventories every asset by path | Broke the prune script's "is it referenced?" test, which counted JSON matches; now only HTML, CSS and JS count (B11) |
+
+### Commands and results (2026-12-19, macOS arm64, both binaries checksum-verified)
+
+| Check | Command | Result |
+|---|---|---|
+| Content check | `la-famille --project-root . check` | 0 errors, 0 warnings |
+| Full pipeline | `make publish LA_FAMILLE=<v0.2.0 binary>` | exit 0; build 86 pages; coverage 58/58, 0 exclusions; audit **17/17 pass** |
+| Audit regression tests | `python3 scripts/test-audit-artifact.py` | 35/35 OK (32 existing + 3 for the new check) |
+| Post-processing idempotency | fresh `make publish`, then the three scripts again; per-file hashes compared | byte-identical. Found on the way and fixed: the search-index pass ran before the taxonomy cleanup, so a fresh build indexed the duplicated headings ("Categories Categories") while a re-run indexed the cleaned page. The index is now built after every page-shaping pass |
+| Build comparison | pre-alpha vs v0.2.0, every published file | HTML: 87 files compared; the only differing lines are 56 tag lines and 114 footer taxonomy links, 0 unexpected. New files: the three ledger files. `search.js` +24/−6 lines (generator client); `backlinks.json`/`graph.json` deduplicated; `search.json` gains `gu` |
+| Strict publish check (not adopted) | `publish-check --strict` | exit 0. Left out: the audit's stub check already covers it |
+
+### New findings
+
+Severity as above. All are v0.2.0 behaviour with no config switch.
+
+- **B8 (S2) Backlinks panel is injected outside the page structure.** The
+  generator inserts it before the last `</body>`, so it lands after the footer
+  and scripts, with an English heading ("Linked from", "No backlinks yet.") on
+  every page regardless of language, and no layout hook. Workaround: stripped in
+  `enhance-artifact.py`; the theme will place it inside the article.
+  Suggestion: a template slot or a `.Backlinks` field, with a localisable label.
+- **B9 (S3) The unresolved-notes index is emitted when empty.**
+  `/unresolved-notes/` ships as "No unresolved notes." with an empty description,
+  a canonical, a sitemap entry and a footer link. On that page alone `og:image`
+  and `twitter:image` double the site URL
+  (`https://z.filed.fyihttps://z.filed.fyi/…`), so the special page is handed an
+  absolute default image where regular pages get a path. Workaround: removed at
+  publish. Suggestion: skip the page and the nav link when nothing is unresolved.
+- **B10 (S3, accepted) Build ledger files ship in the artifact.**
+  `site-manifest.json` (114 KB), `diff.json` and `diff.txt` sit at the output
+  root, unlinked. Reviewed: pages' URLs, titles, frontmatter, link graph and
+  hashes, all already public through the RAG export. Kept as generated.
+- **B11 (S3) An unreferenced bundled stylesheet is still copied, and the
+  manifest hides that it is unused.** v0.2.0 copies `assets/css/search.css`
+  although no page, stylesheet or script loads it; the prune script kept it
+  because `site-manifest.json` inventories it. Fix here: the reference test
+  ignores JSON.
+
+### Status of earlier findings after the bump
+
+- **B1** — not retested; upstream has regression tests for `rag` at this tag.
+  CI keeps `--project-root .` with an absolute `--output` and the non-empty guard.
+- **B2** — fixed upstream in v0.2.0 (verified: a CJK tag produces
+  `/tags/智谱/` on v0.2.0 and a "malformed tag" warning on the pre-alpha).
+- **B3** — mostly fixed upstream; `search.css` remains, prune step retained.
+- **B4, B5, B6** — unchanged.
+- **Content-only RAG** — unchanged: v0.2.0 still writes three files and has no
+  content-only flag.
+
 ## Suggested follow-ups
 
 1. Fix B1 (small, high leverage for binary-only sites).
-2. Decide B2 direction (slugify vs document) — unblocks trilingual plans.
-3. Make B3 configurable; delete this repo's prune workaround when it lands.
+2. B2 landed in v0.2.0: decide whether the site wants native-language tags now
+   that the generator keeps them.
+3. Finish B3 upstream (`search.css`); delete this repo's prune workaround when
+   it lands.
+4. Give the backlinks panel a template slot and a localisable label (B8), then
+   move it inside the article here.

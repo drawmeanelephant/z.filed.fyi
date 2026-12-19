@@ -8,17 +8,22 @@ Idempotent: safe to re-run on an already-enhanced artifact.
      that has a counterpart in the other language tree.
   2. Graph page: injects the site theme override stylesheet and replaces the
      em dash in its title with a hyphen.
-  3. Search index: regenerates search.json `s` fields from full body text so
-     the built-in client matches body content, not just headings.
-  4. Taxonomy archives: drops the duplicated heading and adds a page count
+  3. Taxonomy archives: drops the duplicated heading and adds a page count
      on term archives.
-  5. Sitemap: ensures /graph/ is listed.
+  4. Sitemap: ensures /graph/ is listed.
+  4b. Generator output the artifact does not ship (la-famille v0.2.0): the
+     empty /unresolved-notes/ index and the backlinks panel it injects after
+     the footer. See the pass for why each is withheld.
+  5. Search index: regenerates search.json `s` fields from full body text so
+     the built-in client matches body content, not just headings. Runs last
+     of the page-shaping passes so it indexes the final HTML.
 """
 import hashlib
 import html as html_mod
 import json
 import pathlib
 import re
+import shutil
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PUB = ROOT / "public"
@@ -78,38 +83,7 @@ if gp.exists():
         gp.write_text(t, encoding="utf-8")
         bump("graph_page")
 
-# ---------- 3) search index ----------
-sj = PUB / "search.json"
-if sj.exists():
-    items = json.loads(sj.read_text(encoding="utf-8"))
-    updated = 0
-    for item in items:
-        u = item.get("u", "")
-        if not isinstance(u, str) or not u:
-            continue
-        if u.endswith("/"):
-            f = PUB / "index.html" if u == "/" else PUB / u.strip("/") / "index.html"
-        else:
-            f = PUB / u.lstrip("/")
-        if not f.exists():
-            continue
-        text = f.read_text(encoding="utf-8")
-        m = re.search(r"<main\b.*?</main>", text, re.S)
-        if not m:
-            continue
-        body = re.sub(r"<(script|style)\b.*?</\1>", " ", m.group(0), flags=re.S | re.I)
-        body = re.sub(r"<[^>]+>", " ", body)
-        body = html_mod.unescape(body)
-        body = re.sub(r"\s+", " ", body).strip()
-        if len(body) < 40:
-            continue
-        item["s"] = body[:1600]
-        updated += 1
-    if updated:
-        sj.write_text(json.dumps(items, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-        bump("search_items", updated)
-
-# ---------- 4) taxonomy archives ----------
+# ---------- 3) taxonomy archives ----------
 tax_pages = list((PUB / "tags").rglob("index.html")) + list((PUB / "categories").rglob("index.html"))
 for p in tax_pages:
     t = p.read_text(encoding="utf-8")
@@ -131,7 +105,7 @@ for p in tax_pages:
         p.write_text(t, encoding="utf-8")
         bump("taxonomy_pages")
 
-# ---------- 5) sitemap ----------
+# ---------- 4) sitemap ----------
 sm = PUB / "sitemap.xml"
 if sm.exists():
     x = sm.read_text(encoding="utf-8")
@@ -139,6 +113,81 @@ if sm.exists():
         x = x.replace("</urlset>", f"  <url><loc>{SITE}/graph/</loc></url>\n</urlset>", 1)
         sm.write_text(x, encoding="utf-8")
         bump("sitemap")
+
+# ---------- 4b) generator output the artifact does not ship ----------
+# la-famille v0.2.0 renders two things on every build, with no config switch:
+#
+#   /unresolved-notes/  an index of stub pages. Under this site's no-stubs
+#                       rule (audit 8b) it can never list anything, so it ships
+#                       as "No unresolved notes." with an empty description, a
+#                       canonical and a sitemap entry. Removed here together
+#                       with that entry; the theme footer skips its link.
+#   backlinks panel     a "Linked from" section injected before </body>, i.e.
+#                       after the footer and scripts, unstyled, with an English
+#                       heading on Chinese pages. Stripped until the theme
+#                       places it inside the article (docs/HOMESTEAD.md, B8).
+BACKLINKS_PANEL = re.compile(r'<section class="backlinks-panel"[^>]*>.*?</section>', re.S)
+UNRESOLVED_URL = f"{SITE}/unresolved-notes/"
+
+panels = 0
+for p in PUB.rglob("*.html"):
+    t = p.read_text(encoding="utf-8")
+    t2 = BACKLINKS_PANEL.sub("", t)
+    if t2 != t:
+        p.write_text(t2, encoding="utf-8")
+        panels += 1
+if panels:
+    bump("backlinks_panels_stripped", panels)
+
+sm = PUB / "sitemap.xml"
+if sm.exists():
+    x = sm.read_text(encoding="utf-8")
+    x2 = re.sub(r"\s*<url>\s*<loc>" + re.escape(UNRESOLVED_URL) + r"</loc>\s*</url>", "", x)
+    if x2 != x:
+        sm.write_text(x2, encoding="utf-8")
+        bump("sitemap_unresolved_notes")
+
+unres = PUB / "unresolved-notes"
+if unres.is_dir():
+    shutil.rmtree(unres)
+    bump("unresolved_notes_index_removed")
+
+# ---------- 5) search index ----------
+# Runs after every page-shaping pass above, so snippets are taken from the
+# final HTML. Building them earlier made the output depend on whether the
+# script had run before: taxonomy pages were indexed before their cleanup.
+sj = PUB / "search.json"
+if sj.exists():
+    items = json.loads(sj.read_text(encoding="utf-8"))
+    updated = 0
+    for item in items:
+        u = item.get("u", "")
+        if not isinstance(u, str) or not u:
+            continue
+        if u.endswith("/"):
+            f = PUB / "index.html" if u == "/" else PUB / u.strip("/") / "index.html"
+        else:
+            f = PUB / u.lstrip("/")
+        if not f.exists():
+            continue
+        text = f.read_text(encoding="utf-8")
+        m = re.search(r"<main\b.*?</main>", text, re.S)
+        if not m:
+            continue
+        body = re.sub(r"<(script|style)\b.*?</\1>", " ", m.group(0), flags=re.S | re.I)
+        # The generator appends the page's tag list inside the article; it is
+        # navigation, not prose, so it stays out of the snippet.
+        body = re.sub(r'<p class="page-tags".*?</p>', " ", body, flags=re.S)
+        body = re.sub(r"<[^>]+>", " ", body)
+        body = html_mod.unescape(body)
+        body = re.sub(r"\s+", " ", body).strip()
+        if len(body) < 40:
+            continue
+        item["s"] = body[:1600]
+        updated += 1
+    if updated:
+        sj.write_text(json.dumps(items, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        bump("search_items", updated)
 
 # ---------- 6) search client: rank matches, raise the cap ----------
 sjs = PUB / "assets/js/search.js"
@@ -161,50 +210,6 @@ if sjs.exists():
         if t2 != t:
             sjs.write_text(t2, encoding="utf-8")
             bump("search_client")
-
-# ---------- 6b) search client: emit theme classes, not Tailwind utilities ----------
-# The generator's search.js is written against Tailwind (`line-clamp-2`,
-# `badge-xs`, `text-primary`, ...). This theme ships no Tailwind, so every one
-# of those classes resolves to nothing: results lose their clamp, their accent
-# colour, their tag chips, and their separators, and the whole snippet renders
-# as one underlined block at body size. assets/css/zai.css already carries a
-# complete set of `.search-result-*` rules that nothing was ever emitting.
-#
-# Remap the emitted class names onto those existing rules rather than adding a
-# Tailwind shim, so the results match the rest of the theme. Idempotent: each
-# rewrite is guarded by the source string being present.
-CLASS_REMAP = {
-    'className = "block p-4 hover:bg-base-200 text-sm focus-visible:bg-base-200 '
-    'focus-visible:outline-none border-b border-base-200 last:border-0"':
-        'className = "search-result-link"',
-    'className = "font-bold text-base-content"':
-        'className = "search-result-title"',
-    'className = "text-xs font-medium text-primary mt-0.5"':
-        'className = "search-result-section"',
-    'className = "text-xs text-base-content/70 mt-1 line-clamp-2"':
-        'className = "search-result-snippet"',
-    'className = "flex flex-wrap gap-1 mt-1.5"':
-        'className = "search-result-tags"',
-    'className = "badge badge-xs badge-ghost text-[10px]"':
-        'className = "search-result-tag"',
-    'className = "p-2 text-base-content/50"':
-        'className = "search-no-results"',
-}
-
-sjs2 = PUB / "assets/js/search.js"
-if sjs2.exists():
-    t = sjs2.read_text(encoding="utf-8")
-    if "search-result-link" not in t:
-        applied = 0
-        for src, dst in CLASS_REMAP.items():
-            if src in t:
-                t = t.replace(src, dst)
-                applied += 1
-        # The remapped markup lives inside one <a>, so the tag row no longer
-        # needs the padding it had when it was a separate flex row.
-        if applied:
-            sjs2.write_text(t, encoding="utf-8")
-            bump("search_client_theme_classes", applied)
 
 # ---------- 7) styled 404 ----------
 page404 = PUB / "404.html"

@@ -2,7 +2,7 @@
 title: "本站引擎 la-famille"
 description: "生成本手册的 Go 静态站点生成器：它能做什么、从哪里获取、本站为什么选择它。"
 author: "Z.ai Field Guide"
-date: "2026-09-29"
+date: "2026-12-19"
 tags: [la-famille, static-sites, go]
 categories: [meta]
 layout: "layout-zai-zh"
@@ -12,7 +12,7 @@ layout: "layout-zai-zh"
 
 ## la-famille 是什么
 
-一个单一的 Go 程序，把一个 Markdown 文件夹变成完整的静态站点：HTML 页面、分类归档、客户端搜索索引、链接图谱、RSS、站点地图、缺失链接的占位页（stub），以及面向大模型工具链的机器可读语料导出。它自带终端界面、增量构建缓存、内容检查器与发布产物校验器。它按设计就是本地优先：无框架、无 CDN、所有资源自托管。
+一个单一的 Go 程序，把一个 Markdown 文件夹变成完整的静态站点：HTML 页面、分类归档、客户端搜索索引、链接图谱、RSS、站点地图、缺失链接的占位页（stub），以及面向大模型工具链的机器可读语料导出。它自带终端界面、增量构建缓存、内容检查器与发布产物校验器。v0.2.0（2026 年 10 月）加入了正文中的 wiki 链接与话题标签、用于比对两次构建的变更台账，以及用于分享站点内容的语料包。它按设计就是本地优先：无框架、无 CDN、所有资源自托管。
 
 用它自己的话说，设计宗旨是「把内容当作一张带链接的、机器可读的知识图谱」，而不是给博客引擎外挂一个图谱功能。
 
@@ -26,7 +26,7 @@ layout: "layout-zai-zh"
 
 ## 从哪里获取
 
-项目在 [github.com/drawmeanelephant/la-famille](https://github.com/drawmeanelephant/la-famille) 开源，快速上手只需单文件：下载发布包、指向项目目录、构建。仓库的 `docs/` 目录有深入指南；本小节则是使用后的实地报告。
+项目在 [github.com/drawmeanelephant/la-famille](https://github.com/drawmeanelephant/la-famille) 开源，快速上手只需单文件：下载发布包、指向项目目录、构建。仓库的 `docs/` 目录有深入指南；本小节则是使用后的实地报告。本站使用 v0.2.0 发布版构建，在 CI 中固定版本并校验校验和。
 
 ## 本小节其它页面
 
@@ -37,4 +37,4 @@ layout: "layout-zai-zh"
 ## 来源
 
 - [la-famille 仓库](https://github.com/drawmeanelephant/la-famille)（README 与功能文档）
-- 对随本站发布的构建产物的直接检查（2026-09-29）
+- 对随本站发布的构建产物的直接检查（2026-12-19，基于 v0.2.0 发布版）

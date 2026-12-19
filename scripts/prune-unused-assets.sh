@@ -11,7 +11,10 @@ for f in assets/css/theme.css assets/css/theme-foundations.css \
          assets/img/u1f419_u1f354.png; do
   if [ -f "$PUB/$f" ]; then
     base=$(basename "$f")
-    if ! grep -rq "$base" "$PUB" --include='*.html' --include='*.css' --include='*.js' --include='*.json' 2>/dev/null; then
+    # Only a page, stylesheet or script can load an asset. The build manifest
+    # (v0.2.0+) inventories every emitted asset by path in site-manifest.json
+    # without referencing any of them, so JSON files must not count.
+    if ! grep -rq "$base" "$PUB" --include='*.html' --include='*.css' --include='*.js' 2>/dev/null; then
       rm "$PUB/$f"
       echo "pruned: $f"
     else

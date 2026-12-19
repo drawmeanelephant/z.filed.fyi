@@ -314,6 +314,25 @@ class TestRepresentativeFailures(FixtureCase):
         gd.write_text(json.dumps(data), encoding="utf-8")
         self.assert_fail(self.audit_from_root(), "graph payload marks no missing-page stub nodes")
 
+    def test_unresolved_notes_index_shipped(self):
+        # What v0.2.0 renders on every build, even with nothing unresolved.
+        self.write_page("unresolved-notes/index.html",
+                        "<html><h1>Unresolved Notes</h1><p>No unresolved notes.</p></html>")
+        self.assert_fail(self.audit_from_root(), "no unresolved-notes index")
+
+    def test_unresolved_notes_linked_from_a_page(self):
+        p = self.tmp / "public" / "index.html"
+        p.write_text(p.read_text(encoding="utf-8").replace(
+            "</body>", '<a href="/unresolved-notes/">Unresolved Notes</a></body>'), encoding="utf-8")
+        self.assert_fail(self.audit_from_root(), "no unresolved-notes index")
+
+    def test_unresolved_notes_in_sitemap(self):
+        (self.tmp / "public" / "sitemap.xml").write_text(
+            "<urlset><url><loc>https://z.filed.fyi/</loc></url>"
+            "<url><loc>https://z.filed.fyi/unresolved-notes/</loc></url>"
+            "<url><loc>https://z.filed.fyi/zh/</loc></url></urlset>", encoding="utf-8")
+        self.assert_fail(self.audit_from_root(), "no unresolved-notes index")
+
     def test_sitemap_missing_page(self):
         (self.tmp / "public" / "sitemap.xml").write_text(
             "<urlset><url><loc>https://z.filed.fyi/</loc></url></urlset>", encoding="utf-8")

@@ -18,8 +18,8 @@
       <a href="/la-famille/">la-famille, the engine</a>
       <a href="/la-famille/how-this-site-works/">How this site works</a>
       <a href="/la-famille/colophon/">Colophon</a>
-{{ range .Site.SiteLinks }}      <a href="{{.URL}}">{{.Label}}</a>
-{{ end }}    </div>
+{{ range .Site.SiteLinks }}{{ if ne .URL "/unresolved-notes/" }}      <a href="{{.URL}}">{{.Label}}</a>
+{{ end }}{{ end }}    </div>
   </div>
   <div class="z-footer-base z-wrap">
     <p>Not affiliated with Zhipu AI or Z.ai. Built with <a href="/la-famille/">la-famille</a>. Static HTML in pure Go.</p>

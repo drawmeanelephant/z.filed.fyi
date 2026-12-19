@@ -2,7 +2,7 @@
 title: "How this site works"
 description: "A live tour of the la-famille features this guide exercises: taxonomies, the graph explorer, search, the RAG export, and the bilingual theme."
 author: "Z.ai Field Guide"
-date: "2026-09-29"
+date: "2026-12-19"
 tags: [la-famille, i18n, static-sites]
 categories: [meta]
 ---
@@ -14,6 +14,8 @@ This page is the capability list, written against artifacts you can open right n
 | Capability | Where to see it |
 |------------|-----------------|
 | Taxonomy archives (tags and categories, generated from frontmatter) | [/tags/](/tags/) and [/categories/](/categories/) |
+| Per-page tag list (from frontmatter, rendered by the theme) | End of any page, including this one |
+| Build manifest and change ledger (v0.2.0) | <a href="/site-manifest.json">/site-manifest.json</a>, <a href="/diff.json">/diff.json</a> |
 | Interactive knowledge-graph explorer (search, filters, focus mode, deep links) | [/graph/](/graph/) |
 | Client-side instant search (press `/` anywhere, or use the header box) | Try it on this page |
 | RSS feed of dated pages | <a href="/feed.xml">/feed.xml</a> |
@@ -25,7 +27,7 @@ This page is the capability list, written against artifacts you can open right n
 
 la-famille has no built-in internationalization. This site implements bilingual content with the generator's own primitives: two content trees (`content/` for English, `content/zh/` for Chinese) with mirrored slugs; per-page layout overrides so Chinese pages load `layout-zai-zh.html` with `lang="zh-CN"` baked into static HTML; and a small theme script that maps the current path to its counterpart language (`/models/` toggles to `/zh/models/`). No machine translation runs at build time, and no JavaScript is needed to read any page.
 
-Two honest notes from the experiment. First, the generator's taxonomy normalizer only accepts latin script, so Chinese-language terms would be silently dropped; this site therefore uses one shared latin tag vocabulary across both editions, and the theme translates the visible "Tags" label to 标签. Both are recorded in the build log that ships with this repository. Second, because templates cannot see a page's URL, the home-page hero is expressed as a separate layout selected through frontmatter - a feature working exactly as intended, but the reason for the design is worth knowing.
+Three honest notes from the experiment. First, the release this site launched on dropped tags written in non-latin scripts, so the site adopted one shared latin tag vocabulary. v0.2.0 keeps such tags, but the shared vocabulary stays, because the tag archives are single pages read from both languages, and the theme translates the visible "Tags" label to 标签. Second, because templates cannot see a page's URL, the home-page hero is expressed as a separate layout selected through frontmatter - a feature working exactly as intended, but the reason for the design is worth knowing. Third, v0.2.0 appends a "Linked from" panel to every page after the footer, in English on both editions and without a layout hook; this site strips it at publish until the theme can place it inside the article. All three are recorded in the build log that ships with this repository.
 
 ## The theme
 
@@ -38,7 +40,7 @@ A fully custom "zai" theme: paper-and-ink light mode, a true dark mode with its 
 
 ## The build, by the numbers
 
-Snapshot from the build that produced the page you are reading: the full site compiles in well under a second on a laptop, from source to 50+ output files covering both languages, the graph explorer, taxonomy archives, and the corpus export. Rebuilds are incremental: unchanged pages reuse a content-addressed cache. Validation runs as part of the pipeline: a content checker for frontmatter, links, and orphans, plus a publish check that fails on non-resolvable references while reported stub pages stay visible as warnings.
+Snapshot from the build that produced the page you are reading: the full site compiles in well under a second on a laptop, from source to 50+ output files covering both languages, the graph explorer, taxonomy archives, and the corpus export. Rebuilds are incremental: unchanged pages reuse a content-addressed cache. Validation runs as part of the pipeline: a content checker for frontmatter, links, and orphans, plus a publish check. Since v0.2.0 a link to a missing page is only a warning from the generator, so the site's own artifact audit is what refuses to publish a stub page.
 
 ## What this demonstrates
 
@@ -46,5 +48,5 @@ The claim this site was built to test: that a focused Go generator, extended onl
 
 ## Sources
 
-- Direct inspection of this site's build output and configuration (2026-09-29)
+- Direct inspection of this site's build output and configuration (2026-12-19, on release v0.2.0)
 - [la-famille repository](https://github.com/drawmeanelephant/la-famille)
