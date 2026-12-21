@@ -2,7 +2,7 @@
 
 A bilingual (English + Chinese) static site about Z.ai and Zhipu AI: the company's
 history, chat.z.ai, the GLM Coding Plan, and the GLM model line. Generated with
-[la-famille](https://github.com/drawmeanelephant/la-famille/blob/v0.1.0-prealpha/README.md),
+[la-famille](https://github.com/drawmeanelephant/la-famille/blob/v0.2.0/README.md),
 a static site generator written in Go (the release pinned in `deploy.yml`).
 
 ## Build
@@ -17,12 +17,18 @@ la-famille --project-root . rag --output "$PWD/rag-archive"
 
 Or with make: `make build`, `make check`, `make rag`, `make publish`.
 
-`make publish` runs two post-processing passes over the artifact: `scripts/strip-internal-nofollow.py` (internal links lose the sanitizer's `rel="nofollow"`; external links keep it) and `scripts/enhance-artifact.py` (hreflang alternates, graph theme injection, full-body search index, taxonomy cleanup, sitemap entry).
+`make publish` runs two post-processing passes over the artifact: `scripts/strip-internal-nofollow.py` (internal links lose the sanitizer's `rel="nofollow"`; external links keep it) and `scripts/enhance-artifact.py` (hreflang alternates, graph theme injection, full-body search index, taxonomy cleanup, sitemap entry). The same script withholds two pieces of generator output the site does not publish: the `/unresolved-notes/` index, which under the no-stubs rule below can only ever be empty, and the "Linked from" backlinks panel that v0.2.0 injects after the footer, unstyled. Both are recorded in [docs/HOMESTEAD.md](docs/HOMESTEAD.md).
 
 The RAG export lands in `rag-archive/`, outside `public/`: the generator also emits `rag-system.md` (repo workflows, README) and `rag-config.md` (a full file inventory), and only the content bundle belongs on the site. `make publish` copies just `rag-content.md` into `public/rag-archive/`, then runs `scripts/check-rag-coverage.py` to prove every `content/` source file made it into the corpus before `publish-check` closes the pipeline.
 
 `public/` is the complete publish artifact. The site ships no external assets:
 fonts and images are self-hosted.
+
+Since la-famille v0.2.0 the generator also writes its build ledger into the
+output root: `site-manifest.json` (every page's URL, title, frontmatter, link
+graph and content hashes), plus `diff.json` and `diff.txt` (the change report
+between two builds; a fresh CI build always reports a baseline). They describe
+published pages only, so they ship as generated.
 
 ## Structure
 
@@ -36,7 +42,7 @@ fonts and images are self-hosted.
 `.github/workflows/deploy.yml` builds the site and publishes it to Cloudflare
 Pages on every push to `main` (and on manual dispatch).
 
-- Generator: pinned release `v0.1.0-prealpha` of
+- Generator: pinned release `v0.2.0` of
   [drawmeanelephant/la-famille](https://github.com/drawmeanelephant/la-famille),
   downloaded and verified against the release `SHA256SUMS`.
 - Pages project: `z-filed` → <https://z-filed.pages.dev/> (custom domain

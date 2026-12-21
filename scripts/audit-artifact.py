@@ -211,7 +211,8 @@ for p in PUB.rglob("index.html"):
 check("language switcher on every paired page", not switch_bad, f"{len(switch_bad)} issues" + (f"; e.g. {switch_bad[:5]}" if switch_bad else ""))
 
 # 6b) zai.js mirror: the list includes "/", so EVERY path maps 1:1 to the
-#     other tree (trees are fully mirrored 29/29). Assert that load-bearing fact.
+#     other tree (the two trees are fully mirrored). Assert that load-bearing
+#     fact.
 zjs = (PUB / "assets/js/zai.js").read_text(encoding="utf-8")
 mir_m = re.search(r'var mirrored = \[(.*?)\];', zjs, re.S)
 if not mir_m:
@@ -301,8 +302,25 @@ else:
     check("graph payload marks no missing-page stub nodes", not (PUB / "graph/index.html").exists(),
           "graph page present but graph/data.json missing")
 
+# 8c) No unresolved-notes index. la-famille v0.2.0 renders /unresolved-notes/
+#     on every build, even when nothing is unresolved, lists it in the sitemap
+#     and links it from every English footer. Under the no-stubs rule above
+#     that page can never carry content, so the artifact ships without it:
+#     no page, no sitemap entry, no link.
+unres_bad = []
+if (PUB / "unresolved-notes").exists():
+    unres_bad.append("unresolved-notes/ present")
+for p in sorted(PUB.rglob("*.html")):
+    if "/unresolved-notes/" in p.read_text(encoding="utf-8", errors="replace"):
+        unres_bad.append(f"{p.relative_to(PUB).as_posix()} references /unresolved-notes/")
+sitemap_text = (PUB / "sitemap.xml").read_text(encoding="utf-8")
+if "/unresolved-notes/" in sitemap_text:
+    unres_bad.append("sitemap.xml lists /unresolved-notes/")
+check("no unresolved-notes index, links or sitemap entry", not unres_bad,
+      f"{len(unres_bad)} found" + (f"; e.g. {unres_bad[:3]}" if unres_bad else ""))
+
 # 9) sitemap: every EN page + /graph/ + zh pages
-sm = (PUB / "sitemap.xml").read_text(encoding="utf-8")
+sm = sitemap_text
 loc = set(re.findall(r"<loc>([^<]+)</loc>", sm))
 sm_missing = []
 for p in PUB.rglob("index.html"):

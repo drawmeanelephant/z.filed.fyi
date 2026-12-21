@@ -2,7 +2,7 @@
 title: "版本说明"
 description: "致谢与出处：生成器、字体及其许可、图像来源，以及本手册的独立性声明。"
 author: "Z.ai Field Guide"
-date: "2026-09-29"
+date: "2026-12-19"
 tags: [la-famille, i18n]
 categories: [meta]
 layout: "layout-zai-zh"
@@ -12,7 +12,7 @@ layout: "layout-zai-zh"
 
 ## 软件
 
-- **生成器**：[la-famille](https://github.com/drawmeanelephant/la-famille)，一个 Go 静态站点生成器。本站不做任何修改地运行它；主题属于站点本地文件。
+- **生成器**：[la-famille](https://github.com/drawmeanelephant/la-famille)，一个 Go 静态站点生成器，固定使用 v0.2.0 发布版。本站不做任何修改地运行它；主题属于站点本地文件。
 - **构建**：没有 JavaScript 构建步骤、没有框架、运行期没有包管理器。生成器二进制加上仓库源文件，就是全部工具链。
 
 ## 字体
@@ -40,4 +40,4 @@ layout: "layout-zai-zh"
 ## 来源
 
 - 随包字体许可原文：`assets/fonts/GeneralSans-FFL-License.txt`、`assets/fonts/JetBrainsMono-OFL-License.txt`
-- 本站自身的构建输出（核对日期 2026-09-29）
+- 本站自身的构建输出（核对日期 2026-12-19）
